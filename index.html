@@ -92,6 +92,15 @@ details.feitos summary{cursor:pointer;font:500 13px "Roboto Mono",monospace;colo
 .mini{min-height:36px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);font:12px "Roboto Mono",monospace;cursor:pointer}
 @media(max-width:860px){.dbox{grid-template-columns:1fr}}
 @media(max-width:520px){.it{grid-template-columns:1fr}.it .acts{grid-row:auto;grid-column:1}}
+.cal{max-width:1240px;margin:0 auto;padding:clamp(22px,3vw,40px) max(5vw,16px) 0}
+.cal h2{font:700 clamp(24px,2.6vw,30px)/1.1 Cinzel,"Times New Roman",serif;margin:0 0 14px}
+.cgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.8fr);gap:18px}
+.cbox{background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+.cbox h3{margin:0;padding:12px 16px;font:500 12px "Roboto Mono",monospace;letter-spacing:.12em;text-transform:uppercase;color:#535150;border-bottom:1px solid #e3e1dc;display:flex;justify-content:space-between;gap:10px}
+.cbox h3 a{color:#B3141B;text-decoration:none;letter-spacing:.04em;text-transform:none}
+.cbox iframe{border:0;width:100%;flex:1;display:block}
+#calHoje{min-height:540px}#calMes{min-height:540px}
+@media(max-width:860px){.cgrid{grid-template-columns:1fr}#calHoje{min-height:360px}}
 @media(max-width:760px){header{grid-template-columns:1fr}.rt{flex-direction:row;align-items:flex-end;flex-wrap:wrap}}
 @media(max-width:600px){.lt{flex-direction:column;align-items:flex-start}.search kbd{display:none}}
 @media(prefers-reduced-motion:no-preference){.card{animation:up .35s ease both}@keyframes up{from{opacity:0;transform:translateY(8px)}}}
@@ -137,6 +146,13 @@ details.feitos summary{cursor:pointer;font:500 13px "Roboto Mono",monospace;colo
       <details class="feitos" id="feitosBox"><summary id="feitosSum">Prontos</summary><ol id="feitos"></ol></details>
       <p class="st" id="lst" role="status"></p>
     </div>
+  </div>
+</section>
+<section class="cal" aria-labelledby="ct">
+  <h2 id="ct">Agenda do Corpo de Alunos</h2>
+  <div class="cgrid">
+    <div class="cbox"><h3><span id="hojeTit">Hoje</span><a href="https://calendar.google.com/calendar/u/0/r/day" target="_blank" rel="noopener">Abrir agenda</a></h3><iframe id="calHoje" title="Atividades de hoje" loading="lazy"></iframe></div>
+    <div class="cbox"><h3><span>Mês</span><a href="https://calendar.google.com/calendar/u/0/r/month" target="_blank" rel="noopener">Abrir agenda</a></h3><iframe id="calMes" title="Atividades do mês" loading="lazy"></iframe></div>
   </div>
 </section>
 
@@ -257,6 +273,18 @@ document.querySelector(".lista").addEventListener("click",async e=>{const b=e.ta
 {const f=ls.get("ws-filtro");if(f&&["Todos",...PESS].includes(f))filtro=f}
 chips();carrega();setInterval(carrega,60000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)carrega()});
+
+const CALS=["s3caesa@gmail.com"];
+let calDia="";
+function calendarios(){
+  const d=new Date(),f=x=>x.getFullYear()+String(x.getMonth()+1).padStart(2,"0")+String(x.getDate()).padStart(2,"0");
+  const hj=f(d);if(hj===calDia)return;calDia=hj;const am=new Date(d);am.setDate(d.getDate()+1);
+  const base="https://calendar.google.com/calendar/embed?ctz=America%2FSao_Paulo&hl=pt_BR&showPrint=0&showCalendars=0&showTz=0&showTitle=0&wkst=1&"+CALS.map(c=>"src="+encodeURIComponent(c)).join("&");
+  document.getElementById("calHoje").src=base+"&mode=AGENDA&showTabs=0&showNav=0&showDate=0&dates="+hj+"%2F"+f(am);
+  document.getElementById("calMes").src=base+"&mode=MONTH&showTabs=1";
+  document.getElementById("hojeTit").textContent="Hoje · "+d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"});
+}
+calendarios();setInterval(calendarios,60000);
 const hora=document.getElementById("hora"),data=document.getElementById("data");
 const tick=()=>{const d=new Date();hora.textContent=d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
   const s=d.toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long",year:"numeric"});data.textContent=s.charAt(0).toUpperCase()+s.slice(1)};
