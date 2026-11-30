@@ -125,6 +125,29 @@ details.feitos summary{cursor:pointer;font:500 13px "Roboto Mono",monospace;colo
 @media(max-width:1400px){.dash{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"dem hoje" "mes mes" "links links"}
   .links .grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}}
 @media(max-width:860px){.dash{grid-template-columns:1fr;grid-template-areas:"dem" "hoje" "mes" "links"}.row3{grid-template-columns:1fr 1fr}.row3 .btn{grid-column:1/-1}}
+/* Identificação (sem senha) e administração dos links */
+.user{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font:500 13px "Roboto Mono",monospace;color:#fff}
+.user b{font-weight:500;border-bottom:1px solid rgba(255,255,255,.6)}
+.user button{min-height:32px;padding:0 10px;border-radius:6px;border:1px solid rgba(255,255,255,.7);background:transparent;color:#fff;font:12px "Roboto Mono",monospace;cursor:pointer}
+.user button:hover{background:#fff;color:var(--red)}
+.user .adm{font-size:11px;letter-spacing:.1em;background:#fff;color:var(--red);border-radius:4px;padding:2px 6px}
+.card li.lk{display:flex;align-items:center;gap:4px}
+.card li.lk>a{flex:1}
+.rm{flex:none;width:32px;height:32px;border-radius:6px;border:1px solid transparent;background:transparent;color:var(--mute);font:18px/1 "Roboto Mono",monospace;cursor:pointer}
+.rm:hover,.rm:focus-visible{border-color:var(--red);color:var(--redtx);background:var(--hover)}
+.card.retir h2::after{background:var(--mute)}
+.card.retir li{display:flex;align-items:center;gap:10px;padding:6px 10px;min-height:40px}
+.card.retir .tx em{color:var(--mute)}
+.card.retir button{margin-left:auto}
+dialog{border:1px solid var(--line);border-top:4px solid var(--red);border-radius:10px;background:var(--card);color:var(--ink);padding:24px;width:min(92vw,440px)}
+dialog::backdrop{background:rgba(20,18,18,.6)}
+dialog h3{font:700 22px/1.2 Cinzel,"Times New Roman",serif;margin:0 0 8px}
+dialog p{margin:0 0 16px}
+dialog .quem{display:flex;flex-direction:column;gap:10px}
+dialog .quem button{min-height:52px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:500 17px Lora,Georgia,serif;cursor:pointer;text-align:left;padding:0 16px;display:flex;justify-content:space-between;align-items:center}
+dialog .quem button small{font:12px "Roboto Mono",monospace;color:var(--mute)}
+dialog .quem button:hover,dialog .quem button:focus-visible{border-color:var(--red);background:var(--hover)}
+dialog .acts{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -140,6 +163,7 @@ details.feitos summary{cursor:pointer;font:500 13px "Roboto Mono",monospace;colo
   </div>
   <div class="rt">
     <div class="clock"><p class="lbl">Hora local</p><b id="hora">--:--</b><span id="data"></span></div>
+    <div class="user" id="user"></div>
     <p class="motto">Haverá sempre uma Cavalaria!</p>
   </div>
 </header>
@@ -177,6 +201,16 @@ details.feitos summary{cursor:pointer;font:500 13px "Roboto Mono",monospace;colo
   <section class="cbox hoje"><h3><span id="hojeTit">Agenda de hoje</span><a href="https://calendar.google.com/calendar/u/0/r/day" target="_blank" rel="noopener">Abrir agenda</a></h3><iframe id="calHoje" title="Atividades de hoje"></iframe></section>
   <section class="cbox mes"><h3><span>Agenda do mês · Avisos, S1, S4, Afastamentos e QTQ</span><a href="https://calendar.google.com/calendar/u/0/r/month" target="_blank" rel="noopener">Abrir agenda</a></h3><iframe id="calMes" title="Atividades do mês" loading="lazy"></iframe></section>
 </div>
+<dialog id="dlgQuem" aria-labelledby="dqT">
+  <h3 id="dqT">Quem está usando?</h3>
+  <p>Identifique-se para usar a workstation. Não há senha.</p>
+  <div class="quem" id="quemOpc"></div>
+</dialog>
+<dialog id="dlgRm" aria-labelledby="drT">
+  <h3 id="drT">Retirar link</h3>
+  <p id="drTx"></p>
+  <div class="acts"><button class="btn gh" type="button" id="drNao">Cancelar</button><button class="btn" type="button" id="drSim">Retirar</button></div>
+</dialog>
 <footer>Uso interno · 1º Ten Cav Veiga</footer>
 
 <script>
@@ -196,6 +230,7 @@ const S=[
  {t:"4ª Seção · Logística",l:[
   ["sh","Levantamento de Demandas CCav · PCA 2028","https://docs.google.com/spreadsheets/d/1gS22eqOfHpPLyDdW0sBkncbx9P_eG7ACRmjilNSv_GY/edit"],
   ["sh","Sugestões de compras · PCA 2028 (aberta)","https://docs.google.com/spreadsheets/d/1lWQxTHdvtflP4M0vPA8RK6ep3uONqWHBhx7IwE6UGSM/edit"],
+  ["sh","Disponibilidade de viaturas ESA · Pel Trnp","https://docs.google.com/spreadsheets/d/1D3kOevAYNsB-yp4M9sslsxIgwa6aeR8GC8h9EZVDTQw/edit"],
   ["web","Pedidos de combustível ESA","https://controle-de-combust-vel-esa.vercel.app/"]]},
  {t:"Drives",l:[
   ["dr","Drive S1/S4/S5","https://drive.google.com/drive/folders/1bHD67hlZ53VJaX3HxaOPYxgcOm7MvTI6"],
@@ -210,6 +245,11 @@ const S=[
  {t:"Grêmio",l:[
   ["sh","Mensalidade Grêmio","https://docs.google.com/spreadsheets/d/1ESOli1FPPnEw6xTShA12eej6BuQ2b4zUQlS_fvHQR0M/edit?gid=443789658#gid=443789658"]]}
 ];
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const ADMIN="1º Ten Veiga",USUARIOS=[[ADMIN,"Administrador"],["Sgt Mateus Martins","Furriel"],["Sgt M Correa","Sargenteante"]];
+let quem=ls.get("ws-quem");if(!USUARIOS.some(u=>u[0]===quem))quem=null;
+let retirados=[];const ehAdmin=()=>quem===ADMIN;
+const $=id=>document.getElementById(id);
 const TAG={web:"WEB",sh:"PLAN",dr:"DRV",cal:"AGD",pdf:"PDF"};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const host=u=>{try{return new URL(u).hostname.replace(/^www\./,"")}catch(e){return u}};
@@ -218,29 +258,35 @@ const norm=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
 function render(f){
   const n=norm(f||"");let total=0;
   grid.innerHTML=S.map(s=>{
-    const items=s.l.filter(([k,t,u])=>!n||norm(s.t+" "+t+" "+u).includes(n));
+    const fora=new Set(retirados.map(r=>r.url));
+    const items=s.l.filter(([k,t,u])=>!fora.has(u)&&(!n||norm(s.t+" "+t+" "+u).includes(n)));
     const pix=s.pix&&(!n||norm(s.t+" pix").includes(n));
     if(!items.length&&!pix)return"";
     total+=items.length+(pix?1:0);
     return `<section class="card"><h2><span>${esc(s.t)}</span><small>${items.length+(pix?1:0)}</small></h2><ul>${
-      items.map(([k,t,u])=>`<li><a href="${esc(u)}" target="_blank" rel="noopener"><span class="ic ${k}">${TAG[k]}</span><span class="tx"><em>${esc(t)}</em><code>${esc(host(u))}</code></span></a></li>`).join("")
+      items.map(([k,t,u])=>`<li class="lk"><a href="${esc(u)}" target="_blank" rel="noopener"><span class="ic ${k}">${TAG[k]}</span><span class="tx"><em>${esc(t)}</em><code>${esc(host(u))}</code></span></a>${ehAdmin()?`<button type="button" class="rm" data-rm="${esc(u)}" data-t="${esc(t)}" title="Retirar este link" aria-label="Retirar o link ${esc(t)}">×</button>`:""}</li>`).join("")
     }${pix?`<li class="pix"><span class="ic">PIX</span><span class="tx"><em>Pix do Grêmio (celular)</em><code>${esc(s.pix)}</code></span><button type="button" data-copy="${esc(s.pix)}">Copiar</button></li>`:""}</ul></section>`;
-  }).join("");
+  }).join("")+(ehAdmin()&&retirados.length&&!n?`<section class="card retir"><h2><span>Links retirados</span><small>${retirados.length}</small></h2><ul>${
+    retirados.map(r=>`<li><span class="tx"><em>${esc(r.titulo||host(r.url))}</em><code>Retirado ${esc(r.em)}</code></span><button type="button" class="mini" data-rest="${esc(r.url)}">Restaurar</button></li>`).join("")}</ul></section>`:"");
   empty.style.display=total?"none":"block";
 }
 render("");
 q.addEventListener("input",()=>render(q.value));
 q.addEventListener("keydown",e=>{if(e.key==="Enter"){const a=grid.querySelector("a");if(a)a.click()}if(e.key==="Escape"){q.value="";render("");q.blur()}});
 document.addEventListener("keydown",e=>{if(e.key==="/"&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();q.focus()}});
+let rmAlvo=null;
+grid.addEventListener("click",e=>{const b=e.target.closest("button[data-rm]");if(!b||!ehAdmin())return;
+  rmAlvo={url:b.dataset.rm,titulo:b.dataset.t};$("drTx").textContent=`Retirar "${rmAlvo.titulo}" da workstation? O link deixa de aparecer para todos. Dá para restaurar depois em "Links retirados".`;
+  $("drSim").disabled=false;$("drSim").textContent="Retirar";$("dlgRm").showModal();$("drNao").focus()});
+grid.addEventListener("click",async e=>{const b=e.target.closest("button[data-rest]");if(!b||!ehAdmin())return;
+  b.disabled=true;b.textContent="Restaurando...";try{await chama({acao:"restaurarLink",url:b.dataset.rest,por:quem})}catch(err){b.disabled=false;b.textContent="Erro: "+err.message}});
 grid.addEventListener("click",async e=>{const b=e.target.closest("button[data-copy]");if(!b)return;
   try{await navigator.clipboard.writeText(b.dataset.copy);b.textContent="Copiado"}catch(err){b.textContent=b.dataset.copy}
   setTimeout(()=>b.textContent="Copiar",1800)});
 
 const API="https://script.google.com/macros/s/AKfycbyMowAvaMvzoZM70ma32-k6D61VJNgmCwKU5i7ehrfkVyJfzsBATd4MWw8nM0CS2VR5/exec";
 const PESS=["Sgt Mateus Martins","Sgt M Correa"],QUEM=["1º Ten Veiga",...PESS],PAPEL={"Sgt Mateus Martins":"Furriel","Sgt M Correa":"Sargenteante"};
-const $=id=>document.getElementById(id);
 let itens=[],filtro="Todos",abrePronto=null,ocupado=false;
-const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 $("npara").innerHTML=["Todos",...PESS].map(p=>`<option>${esc(p)}</option>`).join("");
 function chips(){$("chips").innerHTML=["Todos",...PESS].map(p=>{const n=itens.filter(i=>i.status!=="Pronto"&&(p==="Todos"||i.para===p||i.para==="Todos")).length;
   return `<button type="button" class="chip" data-f="${esc(p)}" aria-pressed="${p===filtro}">${esc(p==="Todos"?"Todos":p)} · ${n}</button>`}).join("")}
@@ -255,7 +301,7 @@ function item(i,feito){
   const acts=feito?`<button class="mini" data-a="reabrir" data-id="${esc(i.id)}">Reabrir</button><button class="mini" data-a="apagar" data-id="${esc(i.id)}">Apagar</button>`
     :`<button class="btn ok" data-a="abrir" data-id="${esc(i.id)}">Dar o pronto</button>`;
   let form="";
-  if(!feito&&abrePronto===i.id){const eu=ls.get("ws-quem")||(QUEM.includes(i.para)?i.para:QUEM[1]);
+  if(!feito&&abrePronto===i.id){const eu=quem||(QUEM.includes(i.para)?i.para:QUEM[1]);
     form=`<div class="pform"><select id="pq" aria-label="Quem deu o pronto">${QUEM.map(q=>`<option${q===eu?" selected":""}>${esc(q)}</option>`).join("")}</select><input id="pobs" maxlength="300" placeholder="Observação (opcional)" aria-label="Observação"><button class="btn ok" data-a="pronto" data-id="${esc(i.id)}">Confirmar</button><button class="mini" data-a="fechar">Cancelar</button></div>`}
   return `<li class="it"><p>${esc(i.texto)}</p><div class="meta">${meta.join("")}</div><div class="acts">${acts}</div>${form}</li>`;
 }
@@ -270,7 +316,7 @@ function desenha(){
 }
 async function chama(corpo){
   const r=corpo?await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(corpo)}):await fetch(API);
-  const j=await r.json();if(!j.ok)throw new Error(j.erro||"Falha");itens=Array.isArray(j.itens)?j.itens:[];
+  const j=await r.json();if(!j.ok)throw new Error(j.erro||"Falha");itens=Array.isArray(j.itens)?j.itens:[];if(Array.isArray(j.retirados)){const a=JSON.stringify(retirados),b=JSON.stringify(j.retirados);retirados=j.retirados;if(a!==b)render(q.value)}
   $("lst").textContent="Atualizado às "+new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});desenha();
 }
 async function carrega(){if(ocupado||abrePronto)return;try{await chama()}catch(e){$("lst").textContent="Não foi possível carregar o quadro. Verifique a internet.";if(!itens.length)$("abertas").innerHTML=`<li class="vazio">Quadro indisponível no momento.</li>`}}
@@ -284,7 +330,7 @@ document.querySelector(".lista").addEventListener("click",async e=>{const b=e.ta
   if(a==="abrir"){abrePronto=id;desenha();const p=$("pobs");if(p)p.focus();return}
   if(a==="fechar"){abrePronto=null;desenha();return}
   if(a==="apagar"&&b.dataset.ok!=="1"){b.dataset.ok="1";b.textContent="Confirmar?";setTimeout(()=>{b.dataset.ok="";b.textContent="Apagar"},3000);return}
-  const corpo={acao:a,id};if(a==="pronto"){corpo.por=$("pq").value;corpo.obs=$("pobs").value;ls.set("ws-quem",corpo.por)}
+  const corpo={acao:a,id};if(a==="pronto"){corpo.por=$("pq").value;corpo.obs=$("pobs").value;0}
   b.disabled=true;ocupado=true;$("lst").textContent="Enviando...";
   try{abrePronto=null;await chama(corpo)}catch(err){$("lst").textContent="Erro: "+err.message;b.disabled=false}ocupado=false});
 {const f=ls.get("ws-filtro");if(f&&["Todos",...PESS].includes(f))filtro=f}
@@ -297,6 +343,19 @@ const CALS=[
  ["2e8a738aecb88236771abfacc5a2a5a7dc16823e003ca7d306122fce423c3590@group.calendar.google.com","#8D4603"],
  ["640552e217eff64ded7eb86a3a5dc059301c3c6f99d9e5e33b51f3e29337ced8@group.calendar.google.com","#0198D9"],
  ["d687ea8a38818a8ec8818be928f47fad8ac6235145d331725017e260b22c63bb@group.calendar.google.com","#535150"]];
+function usuario(){const u=USUARIOS.find(x=>x[0]===quem);
+  $("user").innerHTML=quem?`<span>Usuário: <b>${esc(quem)}</b></span>${ehAdmin()?'<span class="adm">ADMIN</span>':""}<button type="button" id="trocar">Trocar</button>`:"";
+  if($("trocar"))$("trocar").onclick=()=>abreQuem(true);render(q.value)}
+function abreQuem(pode){$("quemOpc").innerHTML=USUARIOS.map(([n,f])=>`<button type="button" data-quem="${esc(n)}">${esc(n)}<small>${esc(f)}</small></button>`).join("");
+  $("dlgQuem").dataset.pode=pode?"1":"";$("dlgQuem").showModal()}
+$("quemOpc").addEventListener("click",e=>{const b=e.target.closest("[data-quem]");if(!b)return;quem=b.dataset.quem;ls.set("ws-quem",quem);$("dlgQuem").close();usuario();desenha()});
+$("dlgQuem").addEventListener("cancel",e=>{if(!$("dlgQuem").dataset.pode||!quem)e.preventDefault()});
+$("drNao").onclick=()=>{rmAlvo=null;$("dlgRm").close()};
+$("drSim").onclick=async()=>{if(!rmAlvo||!ehAdmin())return;const b=$("drSim");b.disabled=true;b.textContent="Retirando...";
+  try{await chama({acao:"retirarLink",url:rmAlvo.url,titulo:rmAlvo.titulo,por:quem});$("dlgRm").close();rmAlvo=null}
+  catch(err){b.disabled=false;b.textContent="Tentar de novo";$("drTx").textContent="Não foi possível retirar: "+err.message}};
+usuario();if(!quem)abreQuem(false);
+
 let calDia="";
 function calendarios(){
   const d=new Date(),f=x=>x.getFullYear()+String(x.getMonth()+1).padStart(2,"0")+String(x.getDate()).padStart(2,"0");
