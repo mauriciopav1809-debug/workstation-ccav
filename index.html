@@ -104,6 +104,27 @@ details.feitos summary{cursor:pointer;font:500 13px "Roboto Mono",monospace;colo
 @media(max-width:760px){header{grid-template-columns:1fr}.rt{flex-direction:row;align-items:flex-end;flex-wrap:wrap}}
 @media(max-width:600px){.lt{flex-direction:column;align-items:flex-start}.search kbd{display:none}}
 @media(prefers-reduced-motion:no-preference){.card{animation:up .35s ease both}@keyframes up{from{opacity:0;transform:translateY(8px)}}}
+
+/* layout de painel: tela inteira */
+.lt{padding-block:16px}.rt{padding-block:16px}.crest{width:clamp(90px,8vw,120px)}h1{font-size:clamp(28px,3vw,40px)}.rule{margin:8px 0}
+.clock b{font-size:clamp(34px,3.4vw,48px)}
+.dash{max-width:2200px;margin:0 auto;padding:20px max(2vw,14px) 28px;display:grid;gap:18px;
+  grid-template-columns:minmax(300px,360px) minmax(0,1fr) minmax(0,1fr);
+  grid-template-areas:"links dem hoje" "links mes mes";align-items:start}
+.links{grid-area:links;display:flex;flex-direction:column;gap:14px}
+.dem{grid-area:dem;max-width:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px}
+.hoje{grid-area:hoje;height:100%;min-height:460px}.mes{grid-area:mes}
+.links .search{margin:0;padding:0;max-width:none}.links .grid{grid-template-columns:1fr;gap:12px}
+.links .card h2{padding:10px 14px 8px}.links .card h2 span{font-size:15px}.links .card ul{padding:4px}
+.links .card li a{min-height:40px;padding:5px 10px;gap:10px}.links .tx em{font-size:15px}.links .tx code{font-size:11px}
+.links .ic{width:38px;height:22px;font-size:10px}
+.nova{padding:14px}.nova textarea{min-height:64px}
+.row3{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:10px;align-items:end}
+.lista{flex:1}
+#calHoje{min-height:420px}#calMes{min-height:600px}
+@media(max-width:1400px){.dash{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"dem hoje" "mes mes" "links links"}
+  .links .grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}}
+@media(max-width:860px){.dash{grid-template-columns:1fr;grid-template-areas:"dem" "hoje" "mes" "links"}.row3{grid-template-columns:1fr 1fr}.row3 .btn{grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -122,23 +143,28 @@ details.feitos summary{cursor:pointer;font:500 13px "Roboto Mono",monospace;colo
     <p class="motto">Haverá sempre uma Cavalaria!</p>
   </div>
 </header>
-<div class="bar"><div class="search">
-  <input id="q" type="search" placeholder="Buscar link (ex.: escala, PCA, SPED)" autocomplete="off" aria-label="Buscar link">
-  <kbd>/ para buscar</kbd>
-</div></div>
-<section class="dem" aria-labelledby="dt">
-  <div class="dhead">
-    <h2 id="dt">Quadro de Demandas</h2>
-    <div class="chips" id="chips" role="group" aria-label="Filtrar por responsável"></div>
-  </div>
-  <div class="dbox">
+<div class="dash">
+  <aside class="links" aria-label="Links">
+    <div class="search">
+      <input id="q" type="search" placeholder="Buscar link (ex.: escala, PCA, SPED)" autocomplete="off" aria-label="Buscar link">
+      <kbd>/</kbd>
+    </div>
+    <div class="grid" id="grid"></div>
+    <p class="empty" id="empty">Nenhum link encontrado.</p>
+  </aside>
+
+  <section class="dem" aria-labelledby="dt">
+    <div class="dhead">
+      <h2 id="dt">Quadro de Demandas</h2>
+      <div class="chips" id="chips" role="group" aria-label="Filtrar por responsável"></div>
+    </div>
     <form class="nova" id="nova">
       <label>Nova demanda<textarea id="ntx" maxlength="500" required placeholder="Ex.: Levantar o pronto das viaturas para a Manobra Escolar"></textarea></label>
-      <div class="row2">
+      <div class="row3">
         <label>Para<select id="npara"></select></label>
         <label>Prazo<input id="nprazo" type="date"></label>
+        <button class="btn" id="nbtn" type="submit">Lançar</button>
       </div>
-      <button class="btn" id="nbtn" type="submit">Lançar demanda</button>
       <p class="st" id="nst" role="status"></p>
     </form>
     <div class="lista">
@@ -146,20 +172,11 @@ details.feitos summary{cursor:pointer;font:500 13px "Roboto Mono",monospace;colo
       <details class="feitos" id="feitosBox"><summary id="feitosSum">Prontos</summary><ol id="feitos"></ol></details>
       <p class="st" id="lst" role="status"></p>
     </div>
-  </div>
-</section>
-<section class="cal" aria-labelledby="ct">
-  <h2 id="ct">Agenda do Corpo de Alunos</h2>
-  <div class="cgrid">
-    <div class="cbox"><h3><span id="hojeTit">Hoje</span><a href="https://calendar.google.com/calendar/u/0/r/day" target="_blank" rel="noopener">Abrir agenda</a></h3><iframe id="calHoje" title="Atividades de hoje" loading="lazy"></iframe></div>
-    <div class="cbox"><h3><span>Mês</span><a href="https://calendar.google.com/calendar/u/0/r/month" target="_blank" rel="noopener">Abrir agenda</a></h3><iframe id="calMes" title="Atividades do mês" loading="lazy"></iframe></div>
-  </div>
-</section>
+  </section>
 
-<main>
-  <div class="grid" id="grid"></div>
-  <p class="empty" id="empty">Nenhum link encontrado.</p>
-</main>
+  <section class="cbox hoje"><h3><span id="hojeTit">Agenda de hoje</span><a href="https://calendar.google.com/calendar/u/0/r/day" target="_blank" rel="noopener">Abrir agenda</a></h3><iframe id="calHoje" title="Atividades de hoje"></iframe></section>
+  <section class="cbox mes"><h3><span>Agenda do mês · Corpo de Alunos</span><a href="https://calendar.google.com/calendar/u/0/r/month" target="_blank" rel="noopener">Abrir agenda</a></h3><iframe id="calMes" title="Atividades do mês" loading="lazy"></iframe></section>
+</div>
 <footer>Uso interno · 1º Ten Cav Veiga</footer>
 
 <script>
