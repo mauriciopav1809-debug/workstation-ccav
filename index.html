@@ -284,8 +284,8 @@ grid.addEventListener("click",async e=>{const b=e.target.closest("button[data-co
   try{await navigator.clipboard.writeText(b.dataset.copy);b.textContent="Copiado"}catch(err){b.textContent=b.dataset.copy}
   setTimeout(()=>b.textContent="Copiar",1800)});
 
-const API="https://script.google.com/macros/s/AKfycbyMowAvaMvzoZM70ma32-k6D61VJNgmCwKU5i7ehrfkVyJfzsBATd4MWw8nM0CS2VR5/exec";
-const PESS=["Sgt Mateus Martins","Sgt M Correa"],QUEM=["1º Ten Veiga",...PESS],PAPEL={"Sgt Mateus Martins":"Furriel","Sgt M Correa":"Sargenteante"};
+const API="https://script.google.com/macros/s/AKfycbwl1g0JPZqL5YqBYdTDKjcDlq239eiOXnl8pJ15urScVpIHMzjEkMjBEEo1SUho9tI1/exec";
+const PESS=["1º Ten Veiga","Sgt Mateus Martins","Sgt M Correa"],QUEM=PESS,PAPEL={"Sgt Mateus Martins":"Furriel","Sgt M Correa":"Sargenteante"};
 let itens=[],filtro="Todos",abrePronto=null,ocupado=false;
 $("npara").innerHTML=["Todos",...PESS].map(p=>`<option>${esc(p)}</option>`).join("");
 function chips(){$("chips").innerHTML=["Todos",...PESS].map(p=>{const n=itens.filter(i=>i.status!=="Pronto"&&(p==="Todos"||i.para===p||i.para==="Todos")).length;
@@ -294,7 +294,7 @@ const hoje=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth(
 const br=p=>p?p.split("-").reverse().slice(0,2).join("/"):"";
 function item(i,feito){
   const atraso=!feito&&i.prazo&&i.prazo<hoje(),hj=!feito&&i.prazo===hoje();
-  const meta=[`<span>Para: ${esc(i.para)}${PAPEL[i.para]?" ("+PAPEL[i.para]+")":""}</span>`,`<span>Lançada ${esc(i.criada)}</span>`];
+  const meta=[`<span>${i.de?"De: "+esc(i.de)+" → ":""}Para: ${esc(i.para)}${PAPEL[i.para]?" ("+PAPEL[i.para]+")":""}</span>`,`<span>Lançada ${esc(i.criada)}</span>`];
   if(i.prazo)meta.push(`<span class="${atraso||hj?"atr":""}">Prazo ${esc(br(i.prazo))}${atraso?" · atrasada":hj?" · hoje":""}</span>`);
   if(feito)meta.push(`<span>Pronto: ${esc(i.prontoPor)} · ${esc(i.prontoEm)}</span>`);
   if(feito&&i.obs)meta.push(`<span>Obs: ${esc(i.obs)}</span>`);
@@ -322,7 +322,7 @@ async function chama(corpo){
 async function carrega(){if(ocupado||abrePronto)return;try{await chama()}catch(e){$("lst").textContent="Não foi possível carregar o quadro. Verifique a internet.";if(!itens.length)$("abertas").innerHTML=`<li class="vazio">Quadro indisponível no momento.</li>`}}
 $("nova").addEventListener("submit",async e=>{e.preventDefault();const tx=$("ntx").value.trim();if(!tx)return;
   $("nbtn").disabled=true;$("nst").textContent="Lançando...";ocupado=true;
-  try{await chama({acao:"nova",texto:tx,para:$("npara").value,prazo:$("nprazo").value});$("ntx").value="";$("nprazo").value="";$("nst").textContent="Demanda lançada."}
+  try{await chama({acao:"nova",texto:tx,de:quem||"",para:$("npara").value,prazo:$("nprazo").value});$("ntx").value="";$("nprazo").value="";$("nst").textContent="Demanda lançada."}
   catch(err){$("nst").textContent="Erro ao lançar: "+err.message}
   ocupado=false;$("nbtn").disabled=false;setTimeout(()=>$("nst").textContent="",4000)});
 $("chips").addEventListener("click",e=>{const b=e.target.closest("[data-f]");if(!b)return;filtro=b.dataset.f;ls.set("ws-filtro",filtro);desenha()});
