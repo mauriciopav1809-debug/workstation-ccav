@@ -257,7 +257,7 @@ const S=[
   ["sh","Mensalidade Grêmio","https://docs.google.com/spreadsheets/d/1ESOli1FPPnEw6xTShA12eej6BuQ2b4zUQlS_fvHQR0M/edit?gid=443789658#gid=443789658"]]}
 ];
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
-const ADMIN="Chefe da 1ª/4ª Seção",USUARIOS=[[ADMIN,"Administrador"],["Sgt Mateus Martins","Furriel"],["Sgt M Correa","Sargenteante"]];
+const ADMIN="1º Ten Veiga",USUARIOS=[[ADMIN,"Chefe da 1ª/4ª Seção"],["Sgt Mateus Martins","Furriel"],["Sgt M Correa","Sargenteante"]];
 let quem=ls.get("ws-quem");if(!USUARIOS.some(u=>u[0]===quem))quem=null;
 let retirados=[];const ehAdmin=()=>quem===ADMIN;
 const $=id=>document.getElementById(id);
@@ -296,7 +296,7 @@ grid.addEventListener("click",async e=>{const b=e.target.closest("button[data-co
   setTimeout(()=>b.textContent="Copiar",1800)});
 
 const API="https://script.google.com/macros/s/AKfycbwl1g0JPZqL5YqBYdTDKjcDlq239eiOXnl8pJ15urScVpIHMzjEkMjBEEo1SUho9tI1/exec";
-const PESS=["Chefe da 1ª/4ª Seção","Sgt Mateus Martins","Sgt M Correa"],QUEM=PESS,PAPEL={"Sgt Mateus Martins":"Furriel","Sgt M Correa":"Sargenteante"};
+const PESS=["1º Ten Veiga","Sgt Mateus Martins","Sgt M Correa"],QUEM=PESS,PAPEL={"1º Ten Veiga":"Chefe da 1ª/4ª Seção","Sgt Mateus Martins":"Furriel","Sgt M Correa":"Sargenteante"};
 let itens=[],filtro="Todos",abrePronto=null,ocupado=false;
 $("npara").innerHTML=["Todos",...PESS].map(p=>`<option>${esc(p)}</option>`).join("");
 function chips(){$("chips").innerHTML=["Todos",...PESS].map(p=>{const n=itens.filter(i=>i.status!=="Pronto"&&(p==="Todos"||i.para===p||i.para==="Todos")).length;
@@ -355,7 +355,7 @@ const CALS=[
  ["640552e217eff64ded7eb86a3a5dc059301c3c6f99d9e5e33b51f3e29337ced8@group.calendar.google.com","#0198D9"],
  ["d687ea8a38818a8ec8818be928f47fad8ac6235145d331725017e260b22c63bb@group.calendar.google.com","#535150"]];
 function usuario(){const u=USUARIOS.find(x=>x[0]===quem);
-  $("user").innerHTML=quem?`<span>Usuário: <b>${esc(quem)}</b></span>${ehAdmin()?'<span class="adm">ADMIN</span>':""}<button type="button" id="trocar">Trocar</button>`:"";
+  $("user").innerHTML=quem?`<span>Usuário: <b>${esc(quem)}</b></span>${ehAdmin()?'<span class="adm">Ch 1ª/4ª Seç</span>':""}<button type="button" id="trocar">Trocar</button>`:"";
   if($("trocar"))$("trocar").onclick=()=>abreQuem(true);render(q.value)}
 function abreQuem(pode){$("quemOpc").innerHTML=USUARIOS.map(([n,f])=>`<button type="button" data-quem="${esc(n)}">${esc(n)}<small>${esc(f)}</small></button>`).join("");
   $("dlgQuem").dataset.pode=pode?"1":"";$("dlgQuem").showModal()}
