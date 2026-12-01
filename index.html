@@ -148,6 +148,9 @@ dialog .quem button{min-height:52px;border-radius:8px;border:1px solid var(--lin
 dialog .quem button small{font:12px "Roboto Mono",monospace;color:var(--mute)}
 dialog .quem button:hover,dialog .quem button:focus-visible{border-color:var(--red);background:var(--hover)}
 dialog .acts{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+#dlgAdd label{display:block;margin:12px 0 4px;font:12px "Roboto Mono",monospace;color:var(--mute)}
+#dlgAdd input,#dlgAdd select{width:100%;min-height:44px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:14px "Roboto Mono",monospace}
+#adMsg{color:var(--redtx);font-size:13px;min-height:18px;margin:8px 0 0}
 </style>
 </head>
 <body>
@@ -211,6 +214,14 @@ dialog .acts{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
   <p id="drTx"></p>
   <div class="acts"><button class="btn gh" type="button" id="drNao">Cancelar</button><button class="btn" type="button" id="drSim">Retirar</button></div>
 </dialog>
+<dialog id="dlgAdd" aria-labelledby="adT">
+  <h3 id="adT">Adicionar link</h3>
+  <label for="adSec">Seção</label><select id="adSec"></select>
+  <label for="adUrl">Link (cole aqui)</label><input id="adUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://...">
+  <label for="adTit">Título (se ficar vazio, usa o nome do site)</label><input id="adTit" maxlength="120" autocomplete="off">
+  <p id="adMsg" role="alert"></p>
+  <div class="acts"><button class="btn gh" type="button" id="adNao">Cancelar</button><button class="btn" type="button" id="adSim">Adicionar</button></div>
+</dialog>
 <footer>Uso interno · 1º Ten Cav Veiga</footer>
 
 <script>
@@ -259,7 +270,7 @@ const S=[
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 const ADMIN="1º Ten Veiga",USUARIOS=[[ADMIN,"Chefe da 1ª/4ª Seção"],["Sgt Mateus Martins","Furriel"],["Sgt M Correa","Sargenteante"]];
 let quem=ls.get("ws-quem");if(!USUARIOS.some(u=>u[0]===quem))quem=null;
-let retirados=[];const ehAdmin=()=>quem===ADMIN;
+let retirados=[],extras=[];const ehAdmin=()=>quem===ADMIN;
 const $=id=>document.getElementById(id);
 const TAG={web:"WEB",sh:"PLAN",dr:"DRV",cal:"AGD",pdf:"PDF"};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -270,7 +281,8 @@ function render(f){
   const n=norm(f||"");let total=0;
   grid.innerHTML=S.map(s=>{
     const fora=new Set(retirados.map(r=>r.url));
-    const items=s.l.filter(([k,t,u])=>!fora.has(u)&&(!n||norm(s.t+" "+t+" "+u).includes(n)));
+    const todos=s.l.concat(extras.filter(x=>x.secao===s.t).map(x=>[x.tipo,x.titulo,x.url]));
+const items=todos.filter(([k,t,u])=>!fora.has(u)&&(!n||norm(s.t+" "+t+" "+u).includes(n)));
     const pix=s.pix&&(!n||norm(s.t+" pix").includes(n));
     if(!items.length&&!pix)return"";
     total+=items.length+(pix?1:0);
@@ -327,7 +339,7 @@ function desenha(){
 }
 async function chama(corpo){
   const r=corpo?await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(corpo)}):await fetch(API);
-  const j=await r.json();if(!j.ok)throw new Error(j.erro||"Falha");itens=Array.isArray(j.itens)?j.itens:[];if(Array.isArray(j.retirados)){const a=JSON.stringify(retirados),b=JSON.stringify(j.retirados);retirados=j.retirados;if(a!==b)render(q.value)}
+  const j=await r.json();if(!j.ok)throw new Error(j.erro||"Falha");itens=Array.isArray(j.itens)?j.itens:[];if(Array.isArray(j.retirados)){const a=JSON.stringify(retirados),b=JSON.stringify(j.retirados);retirados=j.retirados;if(a!==b)render(q.value)} if(Array.isArray(j.extras)){const a2=JSON.stringify(extras),b2=JSON.stringify(j.extras);extras=j.extras;if(a2!==b2)render(q.value)}
   $("lst").textContent="Atualizado às "+new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});desenha();
 }
 async function carrega(){if(ocupado||abrePronto)return;try{await chama()}catch(e){$("lst").textContent="Não foi possível carregar o quadro. Verifique a internet.";if(!itens.length)$("abertas").innerHTML=`<li class="vazio">Quadro indisponível no momento.</li>`}}
@@ -355,8 +367,8 @@ const CALS=[
  ["640552e217eff64ded7eb86a3a5dc059301c3c6f99d9e5e33b51f3e29337ced8@group.calendar.google.com","#0198D9"],
  ["d687ea8a38818a8ec8818be928f47fad8ac6235145d331725017e260b22c63bb@group.calendar.google.com","#535150"]];
 function usuario(){const u=USUARIOS.find(x=>x[0]===quem);
-  $("user").innerHTML=quem?`<span>Usuário: <b>${esc(quem)}</b></span>${ehAdmin()?'<span class="adm">Ch 1ª/4ª Seç</span>':""}<button type="button" id="trocar">Trocar</button>`:"";
-  if($("trocar"))$("trocar").onclick=()=>abreQuem(true);render(q.value)}
+  $("user").innerHTML=quem?`<span>Usuário: <b>${esc(quem)}</b></span>${ehAdmin()?'<span class="adm">Ch 1ª/4ª Seç</span>':""}${ehAdmin()?'<button type="button" class="mini" id="addLk">+ Adicionar link</button>':""}<button type="button" id="trocar">Trocar</button>`:"";
+  if($("trocar"))$("trocar").onclick=()=>abreQuem(true);if($("addLk"))$("addLk").onclick=abreAdd;render(q.value)}
 function abreQuem(pode){$("quemOpc").innerHTML=USUARIOS.map(([n,f])=>`<button type="button" data-quem="${esc(n)}">${esc(n)}<small>${esc(f)}</small></button>`).join("");
   $("dlgQuem").dataset.pode=pode?"1":"";$("dlgQuem").showModal()}
 $("quemOpc").addEventListener("click",e=>{const b=e.target.closest("[data-quem]");if(!b)return;quem=b.dataset.quem;ls.set("ws-quem",quem);$("dlgQuem").close();usuario();desenha()});
@@ -365,6 +377,16 @@ $("drNao").onclick=()=>{rmAlvo=null;$("dlgRm").close()};
 $("drSim").onclick=async()=>{if(!rmAlvo||!ehAdmin())return;const b=$("drSim");b.disabled=true;b.textContent="Retirando...";
   try{await chama({acao:"retirarLink",url:rmAlvo.url,titulo:rmAlvo.titulo,por:quem});$("dlgRm").close();rmAlvo=null}
   catch(err){b.disabled=false;b.textContent="Tentar de novo";$("drTx").textContent="Não foi possível retirar: "+err.message}};
+const tipoDe=u=>u.includes("docs.google.com/spreadsheets")?"sh":(u.includes("drive.google.com")||u.includes("docs.google.com"))?"dr":u.toLowerCase().split(/[?#]/)[0].endsWith(".pdf")?"pdf":u.includes("calendar.google.com")?"cal":"web";
+const urlOk=u=>/^https?:[/][/]/i.test(u);
+function abreAdd(){$("adSec").innerHTML=S.map(s=>"<option>"+esc(s.t)+"</option>").join("");$("adTit").value="";$("adUrl").value="";$("adMsg").textContent="";$("adSim").disabled=false;$("adSim").textContent="Adicionar";$("dlgAdd").showModal();$("adUrl").focus()}
+$("adNao").onclick=()=>$("dlgAdd").close();
+$("dlgAdd").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.tagName==="INPUT"){e.preventDefault();$("adSim").click()}});
+$("adSim").onclick=async()=>{if(!ehAdmin())return;const url=$("adUrl").value.trim(),tit=$("adTit").value.trim()||host(url);
+if(!urlOk(url)){$("adMsg").textContent="Cole o link completo, começando com http:// ou https://";return}
+const b=$("adSim");b.disabled=true;b.textContent="Adicionando...";
+try{await chama({acao:"adicionarLink",secao:$("adSec").value,titulo:tit,url:url,tipo:tipoDe(url),por:quem});$("dlgAdd").close()}
+catch(err){b.disabled=false;b.textContent="Tentar de novo";$("adMsg").textContent="Não foi possível adicionar: "+err.message}};
 usuario();if(!quem)abreQuem(false);
 
 let calDia="";
