@@ -196,6 +196,19 @@ dialog .acts{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
   .rt .user{grid-area:user;align-self:start;flex-wrap:nowrap;white-space:nowrap}
   .rt .ai{grid-area:ai;width:46px;height:46px}.rt .ai svg{width:24px;height:24px}
 }
+.tempo{margin-left:auto;display:flex;align-items:center;gap:14px;text-decoration:none;color:#201E1E;padding:5px 12px;border:1px solid #d9d6cf;border-radius:10px;background:#fff}
+.tempo:hover,.tempo:focus-visible{border-color:var(--red);outline:none}
+.tempo .agora{display:flex;align-items:center;gap:8px;padding-right:14px;border-right:1px solid #e3e1dc}
+.tempo .agora b{font:500 28px/1 "Roboto Mono",monospace}
+.tempo .agora small{display:block;font:12px/1.3 Lora,Georgia,serif;color:#535150;white-space:nowrap}
+.tempo .dias{display:flex;flex-direction:column;gap:1px}
+.tempo .dia{display:flex;align-items:center;gap:6px;font:11.5px/1.25 "Roboto Mono",monospace;color:#535150;white-space:nowrap}
+.tempo .dia strong{color:#201E1E;font-weight:500;width:28px}
+.tempo .dia .ch{color:#0198D9}
+.tempo svg{flex:none}
+@media(max-width:1500px){.tempo .dias{display:none}.tempo .agora{border:0;padding:0}}
+.lt>div{min-width:0}.lt .sub,.lt h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:900px){.tempo{display:none}}
 </style>
 </head>
 <body>
@@ -208,6 +221,7 @@ dialog .acts{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
       <h1>Curso de Cavalaria</h1>
       <p class="sub">Escola de Sargentos das Armas · Três Corações, MG</p>
     </div>
+    <a class="tempo" id="tempo" href="https://www.windy.com/-21.696/-45.254?-21.696,-45.254,11" target="_blank" rel="noopener" title="Abrir previsão detalhada no Windy" hidden></a>
   </div>
   <div class="rt">
     <div class="clock"><p class="lbl">Hora local</p><b id="hora">--:--</b><span id="data"></span></div>
@@ -448,6 +462,27 @@ function calendarios(){
   document.getElementById("hojeTit").textContent="Hoje ("+d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})+") e próximos dias";
 }
 calendarios();setInterval(calendarios,60000);
+
+{const box=document.getElementById("tempo");
+ const W=c=>c===0?["Céu limpo","sol"]:c<=2?["Parcialmente nublado","solnuv"]:c===3?["Nublado","nuv"]:c<=48?["Neblina","nuv"]:c<=57?["Garoa","chuva"]:c<=67?["Chuva","chuva"]:c<=77?["Neve","nuv"]:c<=82?["Pancadas de chuva","chuva"]:["Trovoadas","trov"];
+ const IC={sol:'<circle cx="12" cy="12" r="5" fill="#F2B705"/><g stroke="#F2B705" stroke-width="2" stroke-linecap="round"><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></g>',
+  nuv:'<path d="M7 19h10a4 4 0 0 0 .4-8 5.5 5.5 0 0 0-10.6 1.4A3.3 3.3 0 0 0 7 19z" fill="#BDBFC1"/>',
+  solnuv:'<circle cx="9" cy="8" r="4" fill="#F2B705"/><path d="M8 20h9a3.6 3.6 0 0 0 .3-7.2 5 5 0 0 0-9.6 1.3A3 3 0 0 0 8 20z" fill="#BDBFC1"/>',
+  chuva:'<path d="M7 15h10a4 4 0 0 0 .4-8 5.5 5.5 0 0 0-10.6 1.4A3.3 3.3 0 0 0 7 15z" fill="#9EA3A8"/><g stroke="#0198D9" stroke-width="2" stroke-linecap="round"><path d="M8 18l-1 3M12 18l-1 3M16 18l-1 3"/></g>',
+  trov:'<path d="M7 14h10a4 4 0 0 0 .4-8 5.5 5.5 0 0 0-10.6 1.4A3.3 3.3 0 0 0 7 14z" fill="#7d8186"/><path d="M12 14l-2 4h3l-2 5 5-7h-3l2-2z" fill="#F2B705"/>'};
+ const svg=(k,n)=>`<svg viewBox="0 0 24 24" width="${n}" height="${n}" aria-hidden="true">${IC[k]}</svg>`;
+ const SEM=["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
+ async function tempo(){try{
+  const r=await fetch("https://api.open-meteo.com/v1/forecast?latitude=-21.6956&longitude=-45.2539&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=America%2FSao_Paulo&forecast_days=4");
+  const j=await r.json();const c=j.current,d=j.daily;if(!c||!d)return;
+  const [txt,ic]=W(Number(c.weather_code));
+  let h=`<span class="agora">${svg(ic,34)}<b>${Math.round(c.temperature_2m)}°</b><span><small>${txt}</small><small>máx ${Math.round(d.temperature_2m_max[0])}° · mín ${Math.round(d.temperature_2m_min[0])}°</small></span></span><span class="dias">`;
+  for(let i=1;i<4;i++){const dt=new Date(d.time[i]+"T12:00:00");const [t2,i2]=W(Number(d.weather_code[i]));
+   h+=`<span class="dia" title="${t2}"><strong>${SEM[dt.getDay()]}</strong>${svg(i2,16)}${Math.round(d.temperature_2m_max[i])}°/${Math.round(d.temperature_2m_min[i])}° <span class="ch">${Number(d.precipitation_probability_max[i])||0}%</span></span>`}
+  h+="</span>";
+  box.innerHTML=h;box.hidden=false;
+ }catch(e){}}
+ tempo();setInterval(tempo,30*60*1000);}
 const hora=document.getElementById("hora"),data=document.getElementById("data");
 const tick=()=>{const d=new Date();hora.textContent=d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
   const s=d.toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long",year:"numeric"});data.textContent=s.charAt(0).toUpperCase()+s.slice(1)};
