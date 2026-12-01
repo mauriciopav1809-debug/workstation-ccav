@@ -217,6 +217,13 @@ dialog .acts{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
 .sugf .chk{flex-direction:row;align-items:center;gap:8px;font-size:13px}
 .sugf .chk input{width:18px;height:18px}
 body.leitura .nova,body.leitura .lista .acts,body.leitura .pform{display:none!important}
+.lnk{margin-top:12px;background:none;border:0;padding:8px 0;color:var(--redtx);font:500 13px "Roboto Mono",monospace;cursor:pointer;text-decoration:underline}
+.sugf input[type=password],.sugf input:not([type]){font:16px Lora,Georgia,serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;text-transform:none;letter-spacing:0}
+#dlgAdm h4{font:700 15px Cinzel,"Times New Roman",serif;margin:14px 0 6px}
+.admul{list-style:none;margin:0;padding:0}.admul li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.admul li>span:first-child{display:flex;flex-direction:column}.admul small{font:12px "Roboto Mono",monospace;color:var(--mute)}
+.admul li>span:last-child{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.user button.alerta{background:#fff;color:var(--red);font-weight:500}
 </style>
 </head>
 <body>
@@ -275,9 +282,45 @@ body.leitura .nova,body.leitura .lista .acts,body.leitura .pform{display:none!im
   <section class="cbox mes"><h3><span>Agenda do mês · Avisos, S1, S4, Afastamentos e QTQ</span><a href="https://calendar.google.com/calendar/u/0/r/month" target="_blank" rel="noopener">Abrir agenda</a></h3><iframe id="calMes" title="Atividades do mês" loading="lazy"></iframe></section>
 </div>
 <dialog id="dlgQuem" aria-labelledby="dqT">
-  <h3 id="dqT">Quem está usando?</h3>
-  <p>Identifique-se para usar a workstation. Não há senha.</p>
-  <div class="quem" id="quemOpc"></div>
+  <h3 id="dqT">Entrar na workstation</h3>
+  <div id="lgPasso1">
+    <p>Escolha seu nome.</p>
+    <div class="quem" id="quemOpc"><p class="st">Carregando usuários...</p></div>
+    <button type="button" class="lnk" id="lgNovo">Não está na lista? Solicitar acesso</button>
+  </div>
+  <form id="lgPasso2" class="sugf" hidden>
+    <p id="lgMsg"></p>
+    <label>Senha<input type="password" id="lgSenha" autocomplete="current-password" required></label>
+    <label id="lgConfL" hidden>Repita a senha<input type="password" id="lgConf" autocomplete="new-password"></label>
+    <p class="st" id="lgSt" role="status"></p>
+    <div class="acts"><button class="btn gh" type="button" id="lgVolta">Voltar</button><button class="btn" type="submit" id="lgOk">Entrar</button></div>
+  </form>
+  <form id="lgPasso3" class="sugf" hidden>
+    <p>Preencha seus dados e escolha uma senha. O acesso é liberado depois da aprovação do 1º Ten Veiga.</p>
+    <label>Nome (posto ou graduação e nome de guerra)<input id="rqNome" maxlength="40" required placeholder="Ex.: 3º Sgt Silva"></label>
+    <label>Função<input id="rqFunc" maxlength="40" required placeholder="Ex.: Auxiliar da 4ª Seção"></label>
+    <label>Senha (mínimo 8 caracteres)<input type="password" id="rqSenha" autocomplete="new-password" required></label>
+    <label>Repita a senha<input type="password" id="rqConf" autocomplete="new-password" required></label>
+    <p class="st" id="rqSt" role="status"></p>
+    <div class="acts"><button class="btn gh" type="button" id="rqVolta">Voltar</button><button class="btn" type="submit" id="rqOk">Enviar pedido</button></div>
+  </form>
+</dialog>
+<dialog id="dlgSenha" aria-labelledby="dsnT">
+  <h3 id="dsnT">Trocar senha</h3>
+  <form id="snForm" class="sugf">
+    <label>Senha atual<input type="password" id="snAtual" autocomplete="current-password" required></label>
+    <label>Nova senha (mínimo 8 caracteres)<input type="password" id="snNova" autocomplete="new-password" required></label>
+    <label>Repita a nova senha<input type="password" id="snConf" autocomplete="new-password" required></label>
+    <p class="st" id="snSt" role="status"></p>
+    <div class="acts"><button class="btn gh" type="button" id="snNao">Cancelar</button><button class="btn" type="submit" id="snSim">Salvar</button></div>
+  </form>
+</dialog>
+<dialog id="dlgAdm" aria-labelledby="daT">
+  <h3 id="daT">Usuários</h3>
+  <div id="admPend"></div>
+  <div id="admLista"></div>
+  <p class="st" id="admSt" role="status"></p>
+  <div class="acts"><button class="btn gh" type="button" id="admFecha">Fechar</button></div>
 </dialog>
 <dialog id="dlgSug" aria-labelledby="dsT">
   <h3 id="dsT">Sugestões e críticas</h3>
@@ -349,10 +392,9 @@ const S=[
   ["sh","Mensalidade Grêmio","https://docs.google.com/spreadsheets/d/1ESOli1FPPnEw6xTShA12eej6BuQ2b4zUQlS_fvHQR0M/edit?gid=443789658#gid=443789658"]]}
 ];
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
-const ADMIN="1º Ten Veiga",USUARIOS=[[ADMIN,"Chefe da 1ª/4ª Seção"],["Sgt Mateus Martins","Furriel"],["Sgt M Correa","Sargenteante"],["Cap Hugo","Chefe da 1ª/4ª Seção"]];
-const SO_LEITURA=new Set();
-let quem=ls.get("ws-quem");if(!USUARIOS.some(u=>u[0]===quem))quem=null;
-let retirados=[],extras=[];const ehAdmin=()=>quem===ADMIN;
+ls.del("ws-quem");
+let token=ls.get("ws-token"),eu=null,quem=null,pendentes=[],lista=[];
+let retirados=[],extras=[];const ehAdmin=()=>!!(eu&&eu.admin);
 const $=id=>document.getElementById(id);
 const TAG={web:"WEB",sh:"PLAN",dr:"DRV",cal:"AGD",pdf:"PDF"};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -392,9 +434,11 @@ grid.addEventListener("click",async e=>{const b=e.target.closest("button[data-co
   setTimeout(()=>b.textContent="Copiar",1800)});
 
 const API="https://script.google.com/macros/s/AKfycbwl1g0JPZqL5YqBYdTDKjcDlq239eiOXnl8pJ15urScVpIHMzjEkMjBEEo1SUho9tI1/exec";
-const PESS=["1º Ten Veiga","Cap Hugo","Sgt Mateus Martins","Sgt M Correa"],QUEM=PESS,PAPEL={"1º Ten Veiga":"Chefe da 1ª/4ª Seção","Sgt Mateus Martins":"Furriel","Sgt M Correa":"Sargenteante"};
+let PESS=[],QUEM=PESS,PAPEL={};
 let itens=[],filtro="Todos",abrePronto=null,ocupado=false;
-$("npara").innerHTML=["Todos",...PESS].map(p=>`<option>${esc(p)}</option>`).join("");
+function opcPara(){const v=$("npara").value;$("npara").innerHTML=["Todos",...PESS].map(p=>`<option${p===v?" selected":""}>${esc(p)}</option>`).join("")}opcPara();
+function aplicaUsuarios(l){lista=l;PESS=l.map(u=>u.nome);QUEM=PESS;PAPEL=Object.fromEntries(l.map(u=>[u.nome,u.funcao]));opcPara();
+  const f=ls.get("ws-filtro");if(f&&PESS.includes(f))filtro=f;if(filtro!=="Todos"&&!PESS.includes(filtro))filtro="Todos"}
 function chips(){$("chips").innerHTML=["Todos",...PESS].map(p=>{const n=itens.filter(i=>i.status!=="Pronto"&&(p==="Todos"||i.para===p||i.para==="Todos")).length;
   return `<button type="button" class="chip" data-f="${esc(p)}" aria-pressed="${p===filtro}">${esc(({"1º Ten Veiga":"Ten Veiga","Cap Hugo":"Cap Hugo","Sgt Mateus Martins":"Sgt Mateus","Sgt M Correa":"Sgt Correa"})[p]||p)} · ${n}</button>`}).join("")}
 const hoje=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
@@ -408,8 +452,8 @@ function item(i,feito){
   const acts=feito?`<button class="mini" data-a="reabrir" data-id="${esc(i.id)}">Reabrir</button><button class="mini" data-a="apagar" data-id="${esc(i.id)}">Apagar</button>`
     :`<button class="btn ok" data-a="abrir" data-id="${esc(i.id)}">Dar o pronto</button>`;
   let form="";
-  if(!feito&&abrePronto===i.id){const eu=quem||(QUEM.includes(i.para)?i.para:QUEM[1]);
-    form=`<div class="pform"><select id="pq" aria-label="Quem deu o pronto">${QUEM.map(q=>`<option${q===eu?" selected":""}>${esc(q)}</option>`).join("")}</select><input id="pobs" maxlength="300" placeholder="Observação (opcional)" aria-label="Observação"><button class="btn ok" data-a="pronto" data-id="${esc(i.id)}">Confirmar</button><button class="mini" data-a="fechar">Cancelar</button></div>`}
+  if(!feito&&abrePronto===i.id){
+    form=`<div class="pform"><input id="pobs" maxlength="300" placeholder="Observação (opcional)" aria-label="Observação"><button class="btn ok" data-a="pronto" data-id="${esc(i.id)}">Confirmar</button><button class="mini" data-a="fechar">Cancelar</button></div>`}
   return `<li class="it"><p>${esc(i.texto)}</p><div class="meta">${meta.join("")}</div><div class="acts">${acts}</div>${form}</li>`;
 }
 function desenha(){
@@ -421,12 +465,16 @@ function desenha(){
   $("feitos").innerHTML=fe.length?fe.map(i=>item(i,true)).join(""):`<li class="vazio">Nada por aqui ainda.</li>`;
   $("feitosSum").textContent=`Prontos (${fe.length})`;
 }
+async function api(corpo){const r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(corpo)});return r.json()}
 async function chama(corpo){
-  const r=corpo?await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(corpo)}):await fetch(API);
-  const j=await r.json();if(!j.ok)throw new Error(j.erro||"Falha");itens=Array.isArray(j.itens)?j.itens:[];if(Array.isArray(j.retirados)){const a=JSON.stringify(retirados),b=JSON.stringify(j.retirados);retirados=j.retirados;if(a!==b)render(q.value)} if(Array.isArray(j.extras)){const a2=JSON.stringify(extras),b2=JSON.stringify(j.extras);extras=j.extras;if(a2!==b2)render(q.value)}
+  const j=await api(Object.assign({acao:"tudo"},corpo||{},{token}));
+  if(j.relogin){sair(true);throw new Error("Sessão encerrada. Entre de novo.")}
+  if(!j.ok)throw new Error(j.erro||"Falha");processa(j);if(j.msg)$("lst").textContent=j.msg}
+function processa(j){
+  if(j.usuario){eu=j.usuario;quem=eu.nome}if(Array.isArray(j.usuarios))aplicaUsuarios(j.usuarios);pendentes=Array.isArray(j.pendentes)?j.pendentes:[];usuario();if($("dlgAdm").open)desenhaAdm();itens=Array.isArray(j.itens)?j.itens:[];if(Array.isArray(j.retirados)){const a=JSON.stringify(retirados),b=JSON.stringify(j.retirados);retirados=j.retirados;if(a!==b)render(q.value)} if(Array.isArray(j.extras)){const a2=JSON.stringify(extras),b2=JSON.stringify(j.extras);extras=j.extras;if(a2!==b2)render(q.value)}
   $("lst").textContent="Atualizado às "+new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});desenha();
 }
-async function carrega(){if(ocupado||abrePronto)return;try{await chama()}catch(e){$("lst").textContent="Não foi possível carregar o quadro. Verifique a internet.";if(!itens.length)$("abertas").innerHTML=`<li class="vazio">Quadro indisponível no momento.</li>`}}
+async function carrega(){if(!token||ocupado||abrePronto)return;try{await chama()}catch(e){$("lst").textContent="Não foi possível carregar o quadro. Verifique a internet.";if(!itens.length)$("abertas").innerHTML=`<li class="vazio">Quadro indisponível no momento.</li>`}}
 $("nova").addEventListener("submit",async e=>{e.preventDefault();const tx=$("ntx").value.trim();if(!tx)return;
   $("nbtn").disabled=true;$("nst").textContent="Lançando...";ocupado=true;
   try{await chama({acao:"nova",texto:tx,de:quem||"",para:$("npara").value,prazo:$("nprazo").value});$("ntx").value="";$("nprazo").value="";$("nst").textContent="Demanda lançada."}
@@ -437,10 +485,9 @@ document.querySelector(".lista").addEventListener("click",async e=>{const b=e.ta
   if(a==="abrir"){abrePronto=id;desenha();const p=$("pobs");if(p)p.focus();return}
   if(a==="fechar"){abrePronto=null;desenha();return}
   if(a==="apagar"&&b.dataset.ok!=="1"){b.dataset.ok="1";b.textContent="Confirmar?";setTimeout(()=>{b.dataset.ok="";b.textContent="Apagar"},3000);return}
-  const corpo={acao:a,id};if(a==="pronto"){corpo.por=$("pq").value;corpo.obs=$("pobs").value;0}
+  const corpo={acao:a,id};if(a==="pronto"){corpo.obs=$("pobs").value}
   b.disabled=true;ocupado=true;$("lst").textContent="Enviando...";
   try{abrePronto=null;await chama(corpo)}catch(err){$("lst").textContent="Erro: "+err.message;b.disabled=false}ocupado=false});
-{const f=ls.get("ws-filtro");if(f&&["Todos",...PESS].includes(f))filtro=f}
 chips();carrega();setInterval(carrega,60000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)carrega()});
 
@@ -450,13 +497,55 @@ const CALS=[
  ["2e8a738aecb88236771abfacc5a2a5a7dc16823e003ca7d306122fce423c3590@group.calendar.google.com","#8D4603"],
  ["640552e217eff64ded7eb86a3a5dc059301c3c6f99d9e5e33b51f3e29337ced8@group.calendar.google.com","#0198D9"],
  ["d687ea8a38818a8ec8818be928f47fad8ac6235145d331725017e260b22c63bb@group.calendar.google.com","#535150"]];
-function usuario(){const u=USUARIOS.find(x=>x[0]===quem);document.body.classList.toggle("leitura",SO_LEITURA.has(quem));
-  $("user").innerHTML=quem?`<span>Usuário: <b>${esc(quem)}</b></span>${ehAdmin()?'<span class="adm">Ch 1ª/4ª Seç</span>':""}<button type="button" id="trocar">Trocar</button>`:"";
-  if($("trocar"))$("trocar").onclick=()=>abreQuem(true);$("addLk").hidden=!ehAdmin();$("addLk").onclick=abreAdd;render(q.value)}
-function abreQuem(pode){$("quemOpc").innerHTML=USUARIOS.map(([n,f])=>`<button type="button" data-quem="${esc(n)}">${esc(n)}<small>${esc(f)}</small></button>`).join("");
-  $("dlgQuem").dataset.pode=pode?"1":"";$("dlgQuem").showModal()}
-$("quemOpc").addEventListener("click",e=>{const b=e.target.closest("[data-quem]");if(!b)return;quem=b.dataset.quem;ls.set("ws-quem",quem);$("dlgQuem").close();usuario();desenha()});
-$("dlgQuem").addEventListener("cancel",e=>{if(!$("dlgQuem").dataset.pode||!quem)e.preventDefault()});
+function usuario(){
+  $("user").innerHTML=quem?`<span>Usuário: <b>${esc(quem)}</b></span>${ehAdmin()?`<span class="adm">Ch 1ª/4ª Seç</span><button type="button" id="admBtn">Usuários${pendentes.length?` (${pendentes.length} pedido${pendentes.length>1?"s":""})`:""}</button>`:""}<button type="button" id="senhaBtn">Senha</button><button type="button" id="sairBtn">Sair</button>`:"";
+  if($("admBtn")){$("admBtn").onclick=()=>{$("admSt").textContent="";desenhaAdm();$("dlgAdm").showModal()};if(pendentes.length)$("admBtn").classList.add("alerta")}
+  if($("senhaBtn"))$("senhaBtn").onclick=()=>{$("snForm").reset();$("snSt").textContent="";$("dlgSenha").showModal()};
+  if($("sairBtn"))$("sairBtn").onclick=async()=>{try{await api({acao:"sair",token})}catch(e){}sair(false)};
+  $("addLk").hidden=!ehAdmin();$("addLk").onclick=abreAdd;render(q.value)}
+function sair(expirou){token=null;ls.del("ws-token");eu=null;quem=null;pendentes=[];itens=[];abrePronto=null;usuario();desenha();
+  $("abertas").innerHTML=`<li class="vazio">Entre com seu usuário para ver o quadro.</li>`;abreLogin(expirou)}
+let lgNome="",lgDef=false;
+const passo=n=>{$("lgPasso1").hidden=n!==1;$("lgPasso2").hidden=n!==2;$("lgPasso3").hidden=n!==3};
+async function abreLogin(expirou){passo(1);if(!$("dlgQuem").open)$("dlgQuem").showModal();
+  $("quemOpc").innerHTML=`<p class="st">${expirou?"Sua sessão terminou. ":""}Carregando usuários...</p>`;
+  try{const j=await api({acao:"usuarios"});const l=j.usuarios||[];
+    $("quemOpc").innerHTML=l.map(u=>`<button type="button" data-quem="${esc(u.nome)}" data-def="${u.temSenha?"":"1"}">${esc(u.nome)}<small>${esc(u.funcao)}${u.temSenha?"":" · criar senha"}</small></button>`).join("")}
+  catch(e){$("quemOpc").innerHTML=`<p class="st">Sem conexão com o servidor. Feche e abra a página de novo.</p>`}}
+function pede2(def){lgDef=def;$("lgMsg").textContent=def?`Primeiro acesso de ${lgNome}: crie sua senha, com no mínimo 8 caracteres.`:`Digite a senha de ${lgNome}.`;
+  $("lgConfL").hidden=!def;$("lgOk").textContent=def?"Criar senha e entrar":"Entrar";$("lgSt").textContent="";$("lgOk").disabled=false;passo(2);$("lgSenha").focus()}
+$("quemOpc").addEventListener("click",e=>{const b=e.target.closest("[data-quem]");if(!b)return;lgNome=b.dataset.quem;$("lgPasso2").reset();pede2(!!b.dataset.def)});
+$("lgVolta").onclick=()=>passo(1);$("lgNovo").onclick=()=>{$("lgPasso3").reset();$("rqSt").textContent="";$("rqOk").disabled=false;passo(3);$("rqNome").focus()};$("rqVolta").onclick=()=>passo(1);
+$("lgPasso2").addEventListener("submit",async e=>{e.preventDefault();const s1=$("lgSenha").value,st=$("lgSt");
+  if(lgDef){if(s1.length<8){st.textContent="A senha precisa ter no mínimo 8 caracteres.";return}if(s1!==$("lgConf").value){st.textContent="As senhas não conferem.";return}}
+  $("lgOk").disabled=true;st.textContent="Conferindo...";
+  try{const j=await api({acao:lgDef?"definirSenha":"login",nome:lgNome,senha:s1});
+    if(j.definir){$("lgSenha").value="";pede2(true);return}
+    if(!j.ok){st.textContent=j.erro||"Não foi possível entrar.";$("lgOk").disabled=false;return}
+    token=j.token;ls.set("ws-token",token);$("dlgQuem").close();processa(j);$("lst").textContent="Bem-vindo, "+j.usuario.nome+"."}
+  catch(err){st.textContent="Sem conexão com o servidor.";$("lgOk").disabled=false}});
+$("lgPasso3").addEventListener("submit",async e=>{e.preventDefault();const st=$("rqSt"),s1=$("rqSenha").value;
+  if(s1.length<8){st.textContent="A senha precisa ter no mínimo 8 caracteres.";return}if(s1!==$("rqConf").value){st.textContent="As senhas não conferem.";return}
+  $("rqOk").disabled=true;st.textContent="Enviando...";
+  try{const j=await api({acao:"solicitar",nome:$("rqNome").value.trim(),funcao:$("rqFunc").value.trim(),senha:s1});
+    if(!j.ok){st.textContent=j.erro;$("rqOk").disabled=false;return}st.textContent=j.msg+" Quando for aprovado, entre escolhendo seu nome."}
+  catch(err){st.textContent="Sem conexão com o servidor.";$("rqOk").disabled=false}});
+$("dlgQuem").addEventListener("cancel",e=>{if(!token)e.preventDefault()});
+$("snNao").onclick=()=>$("dlgSenha").close();
+$("snForm").addEventListener("submit",async e=>{e.preventDefault();const st=$("snSt"),n=$("snNova").value;
+  if(n.length<8){st.textContent="A nova senha precisa ter no mínimo 8 caracteres.";return}if(n!==$("snConf").value){st.textContent="As senhas não conferem.";return}
+  $("snSim").disabled=true;st.textContent="Salvando...";
+  try{await chama({acao:"trocarSenha",atual:$("snAtual").value,nova:n});st.textContent="Senha alterada.";setTimeout(()=>$("dlgSenha").close(),1000)}
+  catch(err){st.textContent=err.message}$("snSim").disabled=false});
+function desenhaAdm(){
+  $("admPend").innerHTML=`<h4>Pedidos de acesso</h4>`+(pendentes.length?`<ul class="admul">${pendentes.map(p=>`<li><span><b>${esc(p.nome)}</b><small>${esc(p.funcao)}</small></span><span><button class="btn ok" data-adm="aprovar" data-n="${esc(p.nome)}">Aprovar</button><button class="mini" data-adm="recusar" data-n="${esc(p.nome)}">Recusar</button></span></li>`).join("")}</ul>`:`<p class="st">Nenhum pedido pendente.</p>`);
+  $("admLista").innerHTML=`<h4>Usuários ativos</h4><ul class="admul">${lista.map(u=>`<li><span><b>${esc(u.nome)}</b><small>${esc(u.funcao)}${u.temSenha?"":" · ainda sem senha"}</small></span><span>${u.admin||!u.temSenha?"":`<button class="mini" data-adm="zerarSenha" data-n="${esc(u.nome)}">Zerar senha</button>`}</span></li>`).join("")}</ul><p class="st">"Zerar senha" serve para quem esqueceu: no próximo acesso ele cria outra.</p>`}
+$("admFecha").onclick=()=>$("dlgAdm").close();
+$("dlgAdm").addEventListener("click",async e=>{const b=e.target.closest("button[data-adm]");if(!b)return;const a=b.dataset.adm;
+  if(a!=="aprovar"&&b.dataset.ok!=="1"){b.dataset.ok="1";const t=b.textContent;b.textContent="Confirmar?";setTimeout(()=>{b.dataset.ok="";b.textContent=t},3000);return}
+  b.disabled=true;$("admSt").textContent="Enviando...";
+  try{await chama({acao:a,nome:b.dataset.n});$("admSt").textContent=a==="aprovar"?b.dataset.n+" aprovado.":a==="recusar"?"Pedido recusado.":"Senha zerada."}
+  catch(err){$("admSt").textContent="Erro: "+err.message;b.disabled=false}});
 $("drNao").onclick=()=>{rmAlvo=null;$("dlgRm").close()};
 $("drSim").onclick=async()=>{if(!rmAlvo||!ehAdmin())return;const b=$("drSim");b.disabled=true;b.textContent="Retirando...";
   try{await chama({acao:"retirarLink",url:rmAlvo.url,titulo:rmAlvo.titulo,por:quem});$("dlgRm").close();rmAlvo=null}
@@ -471,7 +560,7 @@ if(!urlOk(url)){$("adMsg").textContent="Cole o link completo, começando com htt
 const b=$("adSim");b.disabled=true;b.textContent="Adicionando...";
 try{await chama({acao:"adicionarLink",secao:$("adSec").value,titulo:tit,url:url,tipo:tipoDe(url),por:quem});$("dlgAdd").close()}
 catch(err){b.disabled=false;b.textContent="Tentar de novo";$("adMsg").textContent="Não foi possível adicionar: "+err.message}};
-usuario();if(!quem)abreQuem(false);
+usuario();if(!token)abreLogin(false);
 
 let calDia="";
 function calendarios(){
@@ -521,7 +610,7 @@ calendarios();setInterval(calendarios,60000);
  $("sugNao").onclick=()=>dlg.close();
  $("sugForm").addEventListener("submit",async e=>{e.preventDefault();const tx=$("sugTx").value.trim();if(!tx)return;
   $("sugSim").disabled=true;$("sugSt").textContent="Enviando...";
-  try{await chama({acao:"sugestao",tipo:$("sugTipo").value,texto:tx,de:$("sugAnon").checked?"":(quem||"")});
+  try{await chama({acao:"sugestao",tipo:$("sugTipo").value,texto:tx,anon:$("sugAnon").checked});
    $("sugTx").value="";$("sugAnon").checked=false;$("sugSt").textContent="Enviado. Obrigado!";setTimeout(()=>dlg.close(),1200)}
   catch(err){$("sugSt").textContent="Não foi possível enviar: "+err.message;$("sugSim").disabled=false}});}
 const hora=document.getElementById("hora"),data=document.getElementById("data");
