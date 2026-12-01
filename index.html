@@ -151,6 +151,32 @@ dialog .acts{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
 #dlgAdd label{display:block;margin:12px 0 4px;font:12px "Roboto Mono",monospace;color:var(--mute)}
 #dlgAdd input,#dlgAdd select{width:100%;min-height:44px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:14px "Roboto Mono",monospace}
 #adMsg{color:var(--redtx);font-size:13px;min-height:18px;margin:8px 0 0}
+
+/* tela única: sem rolar a página no notebook/monitor */
+@media(min-width:1101px) and (min-height:640px){
+  html,body{height:100%}
+  body{display:flex;flex-direction:column;overflow:hidden}
+  header{flex:none}
+  .lt{padding:8px max(1.4vw,12px);gap:16px}.crest{width:64px}.lt .rule{display:none}.lt .lbl{font-size:11px}
+  h1{font-size:28px;margin:2px 0 0}.sub{font-size:14px;margin-top:2px}
+  .rt{padding:8px max(1.4vw,12px);flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 20px}
+  .clock{display:flex;align-items:baseline;gap:14px}.clock .lbl{display:none}.clock b{font-size:34px;margin:0}.clock span{margin:0;font-size:14px}
+  .motto{display:none}
+  .dash{flex:1;min-height:0;width:100%;max-width:none;padding:12px max(1.4vw,12px);gap:12px;
+    grid-template-columns:minmax(260px,320px) minmax(0,1fr) minmax(0,1fr);
+    grid-template-rows:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"links dem hoje" "links mes mes";align-items:stretch}
+  .links{min-height:0;height:100%;overflow-y:auto;padding-right:4px;scrollbar-width:thin}
+  .links .grid{grid-template-columns:1fr}
+  .dem{min-height:0;height:100%;gap:8px}
+  .dhead{margin:0;flex-wrap:wrap;align-items:center;gap:6px 12px}.dhead h2{font-size:22px;white-space:nowrap}
+  .dhead h2{flex:none}.chips{gap:6px;flex-wrap:wrap}.chip{flex:none}.chip{min-height:32px;padding:0 10px;font-size:12px;white-space:nowrap}
+  .nova{padding:10px 12px;gap:6px}.nova label{gap:4px;font-size:11px}.nova textarea{min-height:38px;height:38px;padding:7px 10px}
+  .nova select,.nova input{padding:6px 10px}.row3 .btn{min-height:38px}.nova .st{display:none}
+  .lista{flex:1;min-height:0;overflow-y:auto;padding:4px 14px}
+  .hoje,.mes{min-height:0;height:100%;display:flex;flex-direction:column}
+  #calHoje,#calMes{min-height:0;flex:1;height:auto}
+  footer{display:none}
+}
 </style>
 </head>
 <body>
@@ -312,7 +338,7 @@ const PESS=["1º Ten Veiga","Sgt Mateus Martins","Sgt M Correa"],QUEM=PESS,PAPEL
 let itens=[],filtro="Todos",abrePronto=null,ocupado=false;
 $("npara").innerHTML=["Todos",...PESS].map(p=>`<option>${esc(p)}</option>`).join("");
 function chips(){$("chips").innerHTML=["Todos",...PESS].map(p=>{const n=itens.filter(i=>i.status!=="Pronto"&&(p==="Todos"||i.para===p||i.para==="Todos")).length;
-  return `<button type="button" class="chip" data-f="${esc(p)}" aria-pressed="${p===filtro}">${esc(p==="Todos"?"Todos":p)} · ${n}</button>`}).join("")}
+  return `<button type="button" class="chip" data-f="${esc(p)}" aria-pressed="${p===filtro}">${esc(({"1º Ten Veiga":"Ten Veiga","Sgt Mateus Martins":"Sgt Mateus","Sgt M Correa":"Sgt Correa"})[p]||p)} · ${n}</button>`}).join("")}
 const hoje=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const br=p=>p?p.split("-").reverse().slice(0,2).join("/"):"";
 function item(i,feito){
