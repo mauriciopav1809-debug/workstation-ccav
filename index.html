@@ -209,6 +209,13 @@ dialog .acts{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
 @media(max-width:1500px){.tempo .dias{display:none}.tempo .agora{border:0;padding:0}}
 .lt>div{min-width:0}.lt .sub,.lt h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:900px){.tempo{display:none}}
+.sugbtn{margin-top:4px;min-height:44px;border-radius:10px;border:1px dashed var(--line);background:var(--card);color:var(--ink);font:500 13px "Roboto Mono",monospace;cursor:pointer;position:sticky;bottom:0}
+.sugbtn:hover,.sugbtn:focus-visible{border-color:var(--red);color:var(--redtx);outline:none}
+.sugf{display:flex;flex-direction:column;gap:12px}
+.sugf label{display:flex;flex-direction:column;gap:6px;font:500 12px "Roboto Mono",monospace;color:var(--mute)}
+.sugf select,.sugf textarea{font:16px Lora,Georgia,serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.sugf .chk{flex-direction:row;align-items:center;gap:8px;font-size:13px}
+.sugf .chk input{width:18px;height:18px}
 </style>
 </head>
 <body>
@@ -239,6 +246,7 @@ dialog .acts{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
     </div>
     <div class="grid" id="grid"></div>
     <p class="empty" id="empty">Nenhum link encontrado.</p>
+    <button type="button" class="sugbtn" id="sugBtn">Sugestões, melhorias e críticas</button>
   </aside>
 
   <section class="dem" aria-labelledby="dt">
@@ -269,6 +277,17 @@ dialog .acts{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
   <h3 id="dqT">Quem está usando?</h3>
   <p>Identifique-se para usar a workstation. Não há senha.</p>
   <div class="quem" id="quemOpc"></div>
+</dialog>
+<dialog id="dlgSug" aria-labelledby="dsT">
+  <h3 id="dsT">Sugestões e críticas</h3>
+  <p>Escreva o que pode melhorar no painel ou no trabalho da seção. Vai direto para o Chefe da 1ª/4ª Seção.</p>
+  <form id="sugForm" class="sugf">
+    <label>Tipo<select id="sugTipo"><option>Sugestão</option><option>Oportunidade de melhoria</option><option>Crítica</option></select></label>
+    <label>Mensagem<textarea id="sugTx" maxlength="1000" required rows="5"></textarea></label>
+    <label class="chk"><input type="checkbox" id="sugAnon"> Enviar sem me identificar</label>
+    <p class="st" id="sugSt" role="status"></p>
+    <div class="acts"><button class="btn gh" type="button" id="sugNao">Cancelar</button><button class="btn" type="submit" id="sugSim">Enviar</button></div>
+  </form>
 </dialog>
 <dialog id="dlgRm" aria-labelledby="drT">
   <h3 id="drT">Retirar link</h3>
@@ -472,17 +491,37 @@ calendarios();setInterval(calendarios,60000);
   trov:'<path d="M7 14h10a4 4 0 0 0 .4-8 5.5 5.5 0 0 0-10.6 1.4A3.3 3.3 0 0 0 7 14z" fill="#7d8186"/><path d="M12 14l-2 4h3l-2 5 5-7h-3l2-2z" fill="#F2B705"/>'};
  const svg=(k,n)=>`<svg viewBox="0 0 24 24" width="${n}" height="${n}" aria-hidden="true">${IC[k]}</svg>`;
  const SEM=["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
- async function tempo(){try{
+ const SYM=c=>/thunder/.test(c)?["Trovoadas","trov"]:/showers/.test(c)?["Pancadas de chuva","chuva"]:/rain|sleet|drizzle/.test(c)?["Chuva","chuva"]:/fog/.test(c)?["Neblina","nuv"]:/partlycloudy|fair/.test(c)?["Parcialmente nublado","solnuv"]:/clearsky/.test(c)?["Céu limpo","sol"]:["Nublado","nuv"];
+ function monta(now,dias){
+  let h=`<span class="agora">${svg(now.ic,34)}<b>${now.t}°</b><span><small>${now.txt}</small><small>máx ${dias[0].max}° · mín ${dias[0].min}°</small></span></span><span class="dias">`;
+  dias.slice(1,4).forEach(d=>{h+=`<span class="dia" title="${d.txt}"><strong>${SEM[d.dt.getDay()]}</strong>${svg(d.ic,16)}${d.max}°/${d.min}° <span class="ch">${d.chuva}</span></span>`});
+  box.innerHTML=h+"</span>";box.hidden=false}
+ async function openMeteo(){
   const r=await fetch("https://api.open-meteo.com/v1/forecast?latitude=-21.6956&longitude=-45.2539&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=America%2FSao_Paulo&forecast_days=4");
-  const j=await r.json();const c=j.current,d=j.daily;if(!c||!d)return;
+  if(!r.ok)throw 0;const j=await r.json(),c=j.current,d=j.daily;if(!c||!d)throw 0;
   const [txt,ic]=W(Number(c.weather_code));
-  let h=`<span class="agora">${svg(ic,34)}<b>${Math.round(c.temperature_2m)}°</b><span><small>${txt}</small><small>máx ${Math.round(d.temperature_2m_max[0])}° · mín ${Math.round(d.temperature_2m_min[0])}°</small></span></span><span class="dias">`;
-  for(let i=1;i<4;i++){const dt=new Date(d.time[i]+"T12:00:00");const [t2,i2]=W(Number(d.weather_code[i]));
-   h+=`<span class="dia" title="${t2}"><strong>${SEM[dt.getDay()]}</strong>${svg(i2,16)}${Math.round(d.temperature_2m_max[i])}°/${Math.round(d.temperature_2m_min[i])}° <span class="ch">${Number(d.precipitation_probability_max[i])||0}%</span></span>`}
-  h+="</span>";
-  box.innerHTML=h;box.hidden=false;
- }catch(e){}}
+  monta({t:Math.round(c.temperature_2m),txt,ic},d.time.map((t,i)=>{const [tx,ik]=W(Number(d.weather_code[i]));return{dt:new Date(t+"T12:00:00"),max:Math.round(d.temperature_2m_max[i]),min:Math.round(d.temperature_2m_min[i]),txt:tx,ic:ik,chuva:(Number(d.precipitation_probability_max[i])||0)+"%"}}))}
+ async function metNo(){
+  const r=await fetch("https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=-21.70&lon=-45.25");if(!r.ok)throw 0;
+  const ts=(await r.json()).properties.timeseries;const loc=x=>new Date(new Date(x).toLocaleString("en-US",{timeZone:"America/Sao_Paulo"}));
+  const por={};ts.forEach(e=>{const L=loc(e.time),k=L.toDateString();const o=por[k]||(por[k]={dt:L,tt:[],mm:0,sym:null});
+   const det=e.data.instant.details;o.tt.push(det.air_temperature);
+   if(e.data.next_1_hours)o.mm+=e.data.next_1_hours.details.precipitation_amount||0;else if(e.data.next_6_hours)o.mm+=e.data.next_6_hours.details.precipitation_amount||0;
+   if(!o.sym&&L.getHours()>=12&&e.data.next_6_hours)o.sym=e.data.next_6_hours.summary.symbol_code});
+  const dias=Object.values(por).map(o=>{const [tx,ik]=SYM(o.sym||"cloudy");return{dt:o.dt,max:Math.round(Math.max(...o.tt)),min:Math.round(Math.min(...o.tt)),txt:tx,ic:ik,chuva:(Math.round(o.mm*10)/10)+" mm"}});
+  const e0=ts[0].data;const [txt,ic]=SYM((e0.next_1_hours||e0.next_6_hours).summary.symbol_code);
+  monta({t:Math.round(e0.instant.details.air_temperature),txt,ic},dias)}
+ async function tempo(){try{await openMeteo()}catch(e){try{await metNo()}catch(e2){}}}
  tempo();setInterval(tempo,30*60*1000);}
+
+{const dlg=$("dlgSug");
+ $("sugBtn").onclick=()=>{$("sugSt").textContent="";$("sugSim").disabled=false;dlg.showModal();$("sugTx").focus()};
+ $("sugNao").onclick=()=>dlg.close();
+ $("sugForm").addEventListener("submit",async e=>{e.preventDefault();const tx=$("sugTx").value.trim();if(!tx)return;
+  $("sugSim").disabled=true;$("sugSt").textContent="Enviando...";
+  try{await chama({acao:"sugestao",tipo:$("sugTipo").value,texto:tx,de:$("sugAnon").checked?"":(quem||"")});
+   $("sugTx").value="";$("sugAnon").checked=false;$("sugSt").textContent="Enviado. Obrigado!";setTimeout(()=>dlg.close(),1200)}
+  catch(err){$("sugSt").textContent="Não foi possível enviar: "+err.message;$("sugSim").disabled=false}});}
 const hora=document.getElementById("hora"),data=document.getElementById("data");
 const tick=()=>{const d=new Date();hora.textContent=d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
   const s=d.toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long",year:"numeric"});data.textContent=s.charAt(0).toUpperCase()+s.slice(1)};
