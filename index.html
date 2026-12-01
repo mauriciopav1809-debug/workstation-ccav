@@ -182,6 +182,11 @@ dialog .acts{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
 .addlk:hover{filter:brightness(1.1)}
 .ai{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.75);color:#fff;text-decoration:none}
 .ai:hover,.ai:focus-visible{background:#fff;color:var(--red);outline:none}
+.card h2 .tg{all:unset;box-sizing:border-box;display:flex;align-items:baseline;gap:10px;width:100%;cursor:pointer}
+.card h2 .tg span{flex:1}.card h2 .tg i{font-style:normal;color:var(--mute);font-size:13px;transition:transform .2s}
+.card h2 .tg:focus-visible{outline:2px solid var(--red);outline-offset:4px;border-radius:4px}
+.card.fechado ul{display:none}.card.fechado h2 .tg i{transform:rotate(-90deg)}
+.card.fechado h2{border-bottom:0}
 </style>
 </head>
 <body>
@@ -310,6 +315,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const host=u=>{try{return new URL(u).hostname.replace(/^www\./,"")}catch(e){return u}};
 const grid=document.getElementById("grid"),empty=document.getElementById("empty"),q=document.getElementById("q");
 const norm=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
+let FECH=new Set();try{FECH=new Set(JSON.parse(localStorage.getItem("ws-fechados")||"[]"))}catch(e){}
 function render(f){
   const n=norm(f||"");let total=0;
   grid.innerHTML=S.map(s=>{
@@ -319,7 +325,7 @@ const items=todos.filter(([k,t,u])=>!fora.has(u)&&(!n||norm(s.t+" "+t+" "+u).inc
     const pix=s.pix&&(!n||norm(s.t+" pix").includes(n));
     if(!items.length&&!pix)return"";
     total+=items.length+(pix?1:0);
-    return `<section class="card"><h2><span>${esc(s.t)}</span><small>${items.length+(pix?1:0)}</small></h2><ul>${
+    const fech=!n&&FECH.has(s.t);return `<section class="card${fech?" fechado":""}"><h2><button type="button" class="tg" data-tg="${esc(s.t)}" aria-expanded="${!fech}"><span>${esc(s.t)}</span><small>${items.length+(pix?1:0)}</small><i aria-hidden="true">▾</i></button></h2><ul>${
       items.map(([k,t,u])=>`<li class="lk"><a href="${esc(u)}" target="_blank" rel="noopener"><span class="ic ${k}">${TAG[k]}</span><span class="tx"><em>${esc(t)}</em><code>${esc(host(u))}</code></span></a>${ehAdmin()?`<button type="button" class="rm" data-rm="${esc(u)}" data-t="${esc(t)}" title="Retirar este link" aria-label="Retirar o link ${esc(t)}">×</button>`:""}</li>`).join("")
     }${pix?`<li class="pix"><span class="ic">PIX</span><span class="tx"><em>Pix do Grêmio (celular)</em><code>${esc(s.pix)}</code></span><button type="button" data-copy="${esc(s.pix)}">Copiar</button></li>`:""}</ul></section>`;
   }).join("")+(ehAdmin()&&retirados.length&&!n?`<section class="card retir"><h2><span>Links retirados</span><small>${retirados.length}</small></h2><ul>${
@@ -331,6 +337,7 @@ q.addEventListener("input",()=>render(q.value));
 q.addEventListener("keydown",e=>{if(e.key==="Enter"){const a=grid.querySelector("a");if(a)a.click()}if(e.key==="Escape"){q.value="";render("");q.blur()}});
 document.addEventListener("keydown",e=>{if(e.key==="/"&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();q.focus()}});
 let rmAlvo=null;
+grid.addEventListener("click",e=>{const t=e.target.closest("button[data-tg]");if(!t)return;const k=t.dataset.tg;FECH.has(k)?FECH.delete(k):FECH.add(k);try{localStorage.setItem("ws-fechados",JSON.stringify([...FECH]))}catch(err){}render(q.value)});
 grid.addEventListener("click",e=>{const b=e.target.closest("button[data-rm]");if(!b||!ehAdmin())return;
   rmAlvo={url:b.dataset.rm,titulo:b.dataset.t};$("drTx").textContent=`Retirar "${rmAlvo.titulo}" da workstation? O link deixa de aparecer para todos. Dá para restaurar depois em "Links retirados".`;
   $("drSim").disabled=false;$("drSim").textContent="Retirar";$("dlgRm").showModal();$("drNao").focus()});
