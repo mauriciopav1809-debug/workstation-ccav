@@ -216,6 +216,7 @@ dialog .acts{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
 .sugf select,.sugf textarea{font:16px Lora,Georgia,serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
 .sugf .chk{flex-direction:row;align-items:center;gap:8px;font-size:13px}
 .sugf .chk input{width:18px;height:18px}
+body.leitura .nova,body.leitura .lista .acts,body.leitura .pform{display:none!important}
 </style>
 </head>
 <body>
@@ -348,7 +349,8 @@ const S=[
   ["sh","Mensalidade Grêmio","https://docs.google.com/spreadsheets/d/1ESOli1FPPnEw6xTShA12eej6BuQ2b4zUQlS_fvHQR0M/edit?gid=443789658#gid=443789658"]]}
 ];
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
-const ADMIN="1º Ten Veiga",USUARIOS=[[ADMIN,"Chefe da 1ª/4ª Seção"],["Sgt Mateus Martins","Furriel"],["Sgt M Correa","Sargenteante"]];
+const ADMIN="1º Ten Veiga",USUARIOS=[[ADMIN,"Chefe da 1ª/4ª Seção"],["Sgt Mateus Martins","Furriel"],["Sgt M Correa","Sargenteante"],["Cap Hugo","Chefe da 1ª/4ª Seção · só consulta"]];
+const SO_LEITURA=new Set(["Cap Hugo"]);
 let quem=ls.get("ws-quem");if(!USUARIOS.some(u=>u[0]===quem))quem=null;
 let retirados=[],extras=[];const ehAdmin=()=>quem===ADMIN;
 const $=id=>document.getElementById(id);
@@ -448,7 +450,7 @@ const CALS=[
  ["2e8a738aecb88236771abfacc5a2a5a7dc16823e003ca7d306122fce423c3590@group.calendar.google.com","#8D4603"],
  ["640552e217eff64ded7eb86a3a5dc059301c3c6f99d9e5e33b51f3e29337ced8@group.calendar.google.com","#0198D9"],
  ["d687ea8a38818a8ec8818be928f47fad8ac6235145d331725017e260b22c63bb@group.calendar.google.com","#535150"]];
-function usuario(){const u=USUARIOS.find(x=>x[0]===quem);
+function usuario(){const u=USUARIOS.find(x=>x[0]===quem);document.body.classList.toggle("leitura",SO_LEITURA.has(quem));
   $("user").innerHTML=quem?`<span>Usuário: <b>${esc(quem)}</b></span>${ehAdmin()?'<span class="adm">Ch 1ª/4ª Seç</span>':""}<button type="button" id="trocar">Trocar</button>`:"";
   if($("trocar"))$("trocar").onclick=()=>abreQuem(true);$("addLk").hidden=!ehAdmin();$("addLk").onclick=abreAdd;render(q.value)}
 function abreQuem(pode){$("quemOpc").innerHTML=USUARIOS.map(([n,f])=>`<button type="button" data-quem="${esc(n)}">${esc(n)}<small>${esc(f)}</small></button>`).join("");
